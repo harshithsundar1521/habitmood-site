@@ -1,0 +1,422 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>HabitMood — Track habits. Understand moods.</title>
+<meta name="description" content="HabitMood is an Android app for tracking daily habits alongside your mood, so you can see which routines actually make you feel better.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,600;12..96,800&family=Karla:wght@400;500;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --ink:      #0D0D18;
+    --surface:  #16162A;
+    --line:     #262640;
+    --mint:     #55EFC4;
+    --mint-dim: #00B894;
+    --clay:     #C7502F;
+    --bone:     #F2EDE6;
+    --muted:    #8A8AA8;
+
+    --display: "Bricolage Grotesque", system-ui, sans-serif;
+    --body:    "Karla", system-ui, sans-serif;
+    --mono:    "JetBrains Mono", ui-monospace, monospace;
+  }
+
+  * { box-sizing: border-box; }
+
+  html { scroll-behavior: smooth; }
+
+  body {
+    margin: 0;
+    background: var(--ink);
+    color: var(--bone);
+    font-family: var(--body);
+    font-size: 17px;
+    line-height: 1.65;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .wrap { width: min(1040px, 92vw); margin-inline: auto; }
+
+  a { color: var(--mint); text-decoration-thickness: 1px; text-underline-offset: 3px; }
+  a:focus-visible,
+  button:focus-visible { outline: 2px solid var(--mint); outline-offset: 3px; border-radius: 4px; }
+
+  /* ---------- header ---------- */
+
+  .masthead {
+    display: flex; align-items: center; justify-content: space-between;
+    gap: 24px; padding: 28px 0;
+  }
+  .brand { display: flex; align-items: center; gap: 12px; }
+  .brand-mark {
+    width: 40px; height: 40px; border-radius: 11px;
+    background: var(--clay); flex: none;
+  }
+  .brand-name {
+    font-family: var(--display);
+    font-weight: 800; font-size: 21px; letter-spacing: -0.02em;
+  }
+  .masthead nav { display: flex; gap: 26px; font-size: 15px; }
+  .masthead nav a { color: var(--muted); text-decoration: none; }
+  .masthead nav a:hover { color: var(--bone); }
+
+  /* ---------- hero ---------- */
+
+  .hero { padding: 40px 0 8px; }
+  .hero h1 {
+    font-family: var(--display);
+    font-weight: 800;
+    font-size: clamp(2.6rem, 7vw, 4.6rem);
+    line-height: 0.98;
+    letter-spacing: -0.035em;
+    margin: 0 0 22px;
+    max-width: 15ch;
+  }
+  .hero h1 em { font-style: normal; color: var(--mint); }
+  .hero p.lede {
+    font-size: clamp(1.05rem, 2.2vw, 1.3rem);
+    color: #C9C6D8; max-width: 54ch; margin: 0 0 32px;
+  }
+
+  .cta-row { display: flex; flex-wrap: wrap; gap: 14px; align-items: center; }
+  .btn {
+    display: inline-block; padding: 14px 26px; border-radius: 999px;
+    font-family: var(--body); font-weight: 700; font-size: 16px;
+    text-decoration: none; transition: transform .15s ease, background .15s ease;
+  }
+  .btn-primary { background: var(--mint); color: #062B22; }
+  .btn-primary:hover { background: #7BF3D3; transform: translateY(-1px); }
+  .btn-ghost { border: 1px solid var(--line); color: var(--bone); }
+  .btn-ghost:hover { border-color: var(--mint); }
+  .cta-note { font-size: 14px; color: var(--muted); }
+
+  /* ---------- signature: the correlation strip ---------- */
+
+  .strip {
+    margin: 56px 0 8px; padding: 28px 24px 20px;
+    background: var(--surface); border: 1px solid var(--line);
+    border-radius: 20px;
+  }
+  .strip-head {
+    display: flex; flex-wrap: wrap; gap: 8px 20px;
+    align-items: baseline; justify-content: space-between;
+    margin-bottom: 4px;
+  }
+  .strip-title {
+    font-family: var(--mono); font-size: 12px; letter-spacing: 0.14em;
+    text-transform: uppercase; color: var(--muted);
+  }
+  .legend { display: flex; gap: 18px; font-size: 13px; color: var(--muted); }
+  .legend span { display: inline-flex; align-items: center; gap: 7px; }
+  .swatch { width: 10px; height: 10px; border-radius: 3px; display: inline-block; }
+  .swatch.habit { background: var(--clay); }
+  .swatch.mood  { background: var(--mint); border-radius: 50%; }
+
+  .strip svg { width: 100%; height: auto; display: block; }
+
+  .mood-line {
+    fill: none; stroke: var(--mint); stroke-width: 2.5;
+    stroke-linecap: round; stroke-linejoin: round;
+    stroke-dasharray: 640; stroke-dashoffset: 640;
+    animation: draw 1.5s .3s cubic-bezier(.4,0,.2,1) forwards;
+  }
+  .mood-dot { fill: var(--mint); opacity: 0; animation: pop .45s forwards; }
+  .habit-cell { fill: var(--clay); opacity: 0; animation: rise .4s forwards; }
+  .habit-cell.off { fill: #2E2E48; }
+  .daylabel { fill: var(--muted); font-family: "JetBrains Mono", monospace; font-size: 13px; }
+
+  @keyframes draw { to { stroke-dashoffset: 0; } }
+  @keyframes pop  { to { opacity: 1; } }
+  @keyframes rise { to { opacity: 1; } }
+
+  .strip-caption {
+    margin: 14px 0 0; font-size: 14.5px; color: var(--muted); max-width: 60ch;
+  }
+
+  /* ---------- sections ---------- */
+
+  section { padding: 76px 0; }
+  .rule { border: 0; border-top: 1px solid var(--line); margin: 0; }
+
+  h2 {
+    font-family: var(--display); font-weight: 700;
+    font-size: clamp(1.7rem, 3.6vw, 2.4rem);
+    letter-spacing: -0.025em; margin: 0 0 12px;
+  }
+  .section-lede { color: var(--muted); max-width: 56ch; margin: 0 0 40px; }
+
+  .cards { display: grid; gap: 22px; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); }
+  .card {
+    background: var(--surface); border: 1px solid var(--line);
+    border-radius: 16px; padding: 26px 24px;
+  }
+  .card h3 {
+    font-family: var(--display); font-size: 1.15rem; font-weight: 700;
+    margin: 0 0 8px; letter-spacing: -0.01em;
+  }
+  .card p { margin: 0; color: var(--muted); font-size: 15.5px; }
+
+  /* ---------- pricing ---------- */
+
+  .tiers { display: grid; gap: 22px; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); }
+  .tier {
+    background: var(--surface); border: 1px solid var(--line);
+    border-radius: 18px; padding: 28px 26px; position: relative;
+  }
+  .tier.pick { border-color: var(--mint-dim); }
+  .tier-tag {
+    position: absolute; top: -11px; left: 26px;
+    background: var(--mint); color: #062B22;
+    font-size: 11.5px; font-weight: 700; letter-spacing: 0.06em;
+    text-transform: uppercase; padding: 4px 11px; border-radius: 999px;
+  }
+  .tier-name {
+    font-family: var(--mono); font-size: 12px; letter-spacing: 0.14em;
+    text-transform: uppercase; color: var(--muted); margin: 0 0 10px;
+  }
+  .tier-price {
+    font-family: var(--display); font-weight: 800;
+    font-size: 2.1rem; letter-spacing: -0.03em; margin: 0;
+  }
+  .tier-per { font-size: 14px; color: var(--muted); margin: 2px 0 0; }
+
+  .feature-list { list-style: none; padding: 0; margin: 34px 0 0; columns: 2; column-gap: 34px; }
+  .feature-list li {
+    break-inside: avoid; padding-left: 22px; position: relative;
+    margin-bottom: 11px; font-size: 15.5px; color: #C9C6D8;
+  }
+  .feature-list li::before {
+    content: ""; position: absolute; left: 0; top: 9px;
+    width: 9px; height: 9px; border-radius: 50%; background: var(--mint-dim);
+  }
+
+  /* ---------- support ---------- */
+
+  .support-grid { display: grid; gap: 22px; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); }
+  .support-grid dt {
+    font-family: var(--mono); font-size: 12px; letter-spacing: 0.14em;
+    text-transform: uppercase; color: var(--muted); margin-bottom: 6px;
+  }
+  .support-grid dd { margin: 0 0 4px; font-size: 16.5px; }
+
+  /* ---------- footer ---------- */
+
+  footer { padding: 40px 0 60px; color: var(--muted); font-size: 14.5px; }
+  footer .fnav { display: flex; flex-wrap: wrap; gap: 20px; margin-bottom: 14px; }
+  footer a { color: var(--muted); }
+  footer a:hover { color: var(--bone); }
+
+  @media (max-width: 620px) {
+    .masthead nav { display: none; }
+    .feature-list { columns: 1; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+    .mood-line { animation: none; stroke-dashoffset: 0; }
+    .mood-dot, .habit-cell { animation: none; opacity: 1; }
+    .btn { transition: none; }
+  }
+</style>
+</head>
+<body>
+
+<div class="wrap">
+
+  <header class="masthead">
+    <div class="brand">
+      <svg class="brand-mark" viewBox="0 0 100 100" aria-hidden="true">
+        <rect width="100" height="100" rx="26" fill="#C7502F"/>
+        <path d="M20 56 C24 42, 34 40, 40 52 C44 60, 48 66, 53 62 L76 30"
+              fill="none" stroke="#F2EDE6" stroke-width="9"
+              stroke-linecap="round" stroke-linejoin="round"/>
+        <path d="M31 66 Q52 90, 73 62"
+              fill="none" stroke="#F2EDE6" stroke-width="9" stroke-linecap="round"/>
+      </svg>
+      <span class="brand-name">HabitMood</span>
+    </div>
+    <nav aria-label="Primary">
+      <a href="#how">How it works</a>
+      <a href="#pricing">Pricing</a>
+      <a href="#support">Support</a>
+    </nav>
+  </header>
+
+  <main>
+
+    <section class="hero" style="padding-top:40px;">
+      <h1>Your habits leave <em>fingerprints</em> on your mood.</h1>
+      <p class="lede">HabitMood tracks what you do and how you feel in the same place, then shows you where the two line up. Log a habit, log a mood, and let a few weeks of data tell you which routines are actually earning their place.</p>
+      <div class="cta-row">
+        <a class="btn btn-primary" href="https://play.google.com/store/apps/details?id=com.harshithsundar.habitmood">Get it on Google Play</a>
+        <a class="btn btn-ghost" href="#pricing">See pricing</a>
+        <span class="cta-note">Android · Unlimited habits on the free plan</span>
+      </div>
+
+      <!-- signature element: a week of habits against a week of mood -->
+      <div class="strip">
+        <div class="strip-head">
+          <p class="strip-title">One week, both signals</p>
+          <div class="legend">
+            <span><i class="swatch habit"></i> Habit completed</span>
+            <span><i class="swatch mood"></i> Mood that evening</span>
+          </div>
+        </div>
+
+        <svg viewBox="0 0 700 250" role="img"
+             aria-label="A sample week showing three tracked habits each day, with the evening mood rating plotted above. Mood rises across the week as more habits are completed.">
+          <!-- mood curve -->
+          <path class="mood-line" d="M60 128 L166 140 L272 106 L378 116 L484 74 L590 62 L660 48"/>
+
+          <circle class="mood-dot" cx="60"  cy="128" r="7" style="animation-delay:.55s"/>
+          <circle class="mood-dot" cx="166" cy="140" r="7" style="animation-delay:.75s"/>
+          <circle class="mood-dot" cx="272" cy="106" r="7" style="animation-delay:.95s"/>
+          <circle class="mood-dot" cx="378" cy="116" r="7" style="animation-delay:1.15s"/>
+          <circle class="mood-dot" cx="484" cy="74"  r="7" style="animation-delay:1.35s"/>
+          <circle class="mood-dot" cx="590" cy="62"  r="7" style="animation-delay:1.55s"/>
+          <circle class="mood-dot" cx="660" cy="48"  r="7" style="animation-delay:1.75s"/>
+
+          <!-- habit cells: three rows, seven days -->
+          <g>
+            <rect class="habit-cell"     x="42"  y="170" width="36" height="13" rx="6" style="animation-delay:.10s"/>
+            <rect class="habit-cell off" x="42"  y="189" width="36" height="13" rx="6" style="animation-delay:.14s"/>
+            <rect class="habit-cell off" x="42"  y="208" width="36" height="13" rx="6" style="animation-delay:.18s"/>
+
+            <rect class="habit-cell"     x="148" y="170" width="36" height="13" rx="6" style="animation-delay:.18s"/>
+            <rect class="habit-cell off" x="148" y="189" width="36" height="13" rx="6" style="animation-delay:.22s"/>
+            <rect class="habit-cell off" x="148" y="208" width="36" height="13" rx="6" style="animation-delay:.26s"/>
+
+            <rect class="habit-cell"     x="254" y="170" width="36" height="13" rx="6" style="animation-delay:.26s"/>
+            <rect class="habit-cell"     x="254" y="189" width="36" height="13" rx="6" style="animation-delay:.30s"/>
+            <rect class="habit-cell off" x="254" y="208" width="36" height="13" rx="6" style="animation-delay:.34s"/>
+
+            <rect class="habit-cell"     x="360" y="170" width="36" height="13" rx="6" style="animation-delay:.34s"/>
+            <rect class="habit-cell off" x="360" y="189" width="36" height="13" rx="6" style="animation-delay:.38s"/>
+            <rect class="habit-cell"     x="360" y="208" width="36" height="13" rx="6" style="animation-delay:.42s"/>
+
+            <rect class="habit-cell"     x="466" y="170" width="36" height="13" rx="6" style="animation-delay:.42s"/>
+            <rect class="habit-cell"     x="466" y="189" width="36" height="13" rx="6" style="animation-delay:.46s"/>
+            <rect class="habit-cell"     x="466" y="208" width="36" height="13" rx="6" style="animation-delay:.50s"/>
+
+            <rect class="habit-cell"     x="572" y="170" width="36" height="13" rx="6" style="animation-delay:.50s"/>
+            <rect class="habit-cell"     x="572" y="189" width="36" height="13" rx="6" style="animation-delay:.54s"/>
+            <rect class="habit-cell"     x="572" y="208" width="36" height="13" rx="6" style="animation-delay:.58s"/>
+
+            <rect class="habit-cell"     x="642" y="170" width="36" height="13" rx="6" style="animation-delay:.58s"/>
+            <rect class="habit-cell"     x="642" y="189" width="36" height="13" rx="6" style="animation-delay:.62s"/>
+            <rect class="habit-cell off" x="642" y="208" width="36" height="13" rx="6" style="animation-delay:.66s"/>
+          </g>
+
+          <text class="daylabel" x="60"  y="242" text-anchor="middle">M</text>
+          <text class="daylabel" x="166" y="242" text-anchor="middle">T</text>
+          <text class="daylabel" x="272" y="242" text-anchor="middle">W</text>
+          <text class="daylabel" x="378" y="242" text-anchor="middle">T</text>
+          <text class="daylabel" x="484" y="242" text-anchor="middle">F</text>
+          <text class="daylabel" x="590" y="242" text-anchor="middle">S</text>
+          <text class="daylabel" x="660" y="242" text-anchor="middle">S</text>
+        </svg>
+
+        <p class="strip-caption">Sample data. In the app this is your own week, and the correlation view tells you which specific habit moved the line.</p>
+      </div>
+    </section>
+
+    <hr class="rule">
+
+    <section id="how">
+      <h2>How it works</h2>
+      <p class="section-lede">Three small actions a day, and the app does the rest.</p>
+      <div class="cards">
+        <div class="card">
+          <h3>Log the habit</h3>
+          <p>Tick off what you did. Add as many habits as you want — the free plan doesn't cap them, and you can set your own schedule for each one rather than being forced into daily.</p>
+        </div>
+        <div class="card">
+          <h3>Log the mood</h3>
+          <p>A quick check-in for how the day felt, plus sleep hours and energy if you want the fuller picture. It takes seconds and you can backfill a day you missed.</p>
+        </div>
+        <div class="card">
+          <h3>Read the pattern</h3>
+          <p>Once there's enough history, the app lines your habits up against your mood and shows you which ones track together. A weekly report card lands every Sunday.</p>
+        </div>
+      </div>
+    </section>
+
+    <hr class="rule">
+
+    <section id="pricing">
+      <h2>Pricing</h2>
+      <p class="section-lede">The core tracker is free and stays free, with no limit on how many habits you add. Pro unlocks the analysis layer.</p>
+
+      <div class="tiers">
+        <div class="tier">
+          <p class="tier-name">Monthly</p>
+          <p class="tier-price">₹280</p>
+          <p class="tier-per">per month</p>
+        </div>
+        <div class="tier pick">
+          <span class="tier-tag">Best value</span>
+          <p class="tier-name">Yearly</p>
+          <p class="tier-price">₹2,400</p>
+          <p class="tier-per">per year — saves 29%</p>
+        </div>
+        <div class="tier">
+          <p class="tier-name">Lifetime</p>
+          <p class="tier-price">₹3,850</p>
+          <p class="tier-per">one-time payment</p>
+        </div>
+      </div>
+
+      <ul class="feature-list">
+        <li>Full mood-habit correlation insights</li>
+        <li>Advanced analytics and charts</li>
+        <li>Habit heatmap calendar</li>
+        <li>Weekly report card every Sunday</li>
+        <li>Cloud backup and sync</li>
+        <li>Premium themes and icon packs</li>
+        <li>Home screen widget</li>
+        <li>CSV export of all your data</li>
+      </ul>
+    </section>
+
+    <hr class="rule">
+
+    <section id="support">
+      <h2>Support</h2>
+      <p class="section-lede">Questions, refunds, bug reports, or a request to delete your data — email works and gets a reply.</p>
+      <dl class="support-grid">
+        <div>
+          <dt>Email</dt>
+          <dd><a href="mailto:habitmoodprivacy@gmail.com">habitmoodprivacy@gmail.com</a></dd>
+        </div>
+        <div>
+          <dt>Privacy policy</dt>
+          <dd><a href="https://harshithsundar1521.github.io/habitmood-privacy/">Read the policy</a></dd>
+        </div>
+        <div>
+          <dt>Platform</dt>
+          <dd>Android, via Google Play</dd>
+        </div>
+      </dl>
+    </section>
+
+  </main>
+
+  <hr class="rule">
+
+  <footer>
+    <div class="fnav">
+      <a href="#how">How it works</a>
+      <a href="#pricing">Pricing</a>
+      <a href="#support">Support</a>
+      <a href="https://harshithsundar1521.github.io/habitmood-privacy/">Privacy policy</a>
+    </div>
+    <p>HabitMood · Chennai, India · Subscriptions are billed through Google Play and can be cancelled any time from your Play account.</p>
+  </footer>
+
+</div>
+
+</body>
+</html>
